@@ -34,7 +34,7 @@ function toast(message){const el=$('#toast');el.textContent=message;el.classList
 async function api(action,data,params={}){
  const res=await fetch('api.php?'+new URLSearchParams({action,...params}),{method:data?'POST':'GET',credentials:'same-origin',headers:data?{'Content-Type':'application/json','X-CSRF-Token':state.csrf}:{},body:data?JSON.stringify(data):undefined});
  let result;try{result=await res.json()}catch{throw Error('Servizio non raggiungibile. Riprova tra poco.')}
- if(!res.ok)throw Error(result.error||'Operazione non riuscita.');return result;
+ if(!res.ok)throw Error(result.error||'Operazione non riuscita.');if(result.csrf)state.csrf=result.csrf;return result;
 }
 function landing(){
  return `<header class="container site-nav">${brand()}<nav class="nav-links" aria-label="Navigazione principale"><a href="#story" data-scroll="story">La filosofia</a><a href="#discover" data-scroll="discover">Dentro un viaggio</a><a href="#club" data-scroll="club">Il nostro piccolo club</a></nav><div class="nav-actions"><span class="pill"><i class="dot"></i>SOLO SU INVITO</span><a href="#login" class="text-link">Accedi</a><a href="#access" class="btn small">Hai un invito? ${icon('arrow')}</a></div></header>

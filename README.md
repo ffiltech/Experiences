@@ -36,3 +36,7 @@ Il codice originale è distribuito con licenza MIT. Le risorse di terzi mantengo
 ## Verifiche
 
 Con Node.js esegui `node scripts/test-ui-logic.cjs`, `node scripts/test-overview.cjs` e `node scripts/test-lifecycle.cjs` dalla radice. Coprono la logica della timeline, dei preferiti in panoramica e delle date. Prima di pubblicare nuove versioni, controlla il diff staged: configurazioni locali, link di attivazione, backup e archivi di distribuzione possono contenere segreti.
+
+## Aggiornamento delle sessioni
+
+Sulle installazioni esistenti esegui ‘php scripts/upgrade-session-version.php’ prima di distribuire il nuovo codice. Gli utenti accederanno nuovamente. Le sessioni scadono dopo 30 minuti di inattività o 12 ore dal login.

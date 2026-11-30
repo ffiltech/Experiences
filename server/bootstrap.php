@@ -40,9 +40,23 @@ function dateValue(array $data, string $key): ?string {
     if (!$d || $d->format('Y-m-d') !== $v) fail('Data non valida.');
     return $v;
 }
+function bindAccountSession(int $id, int $version): void {
+    session_regenerate_id(true);
+    $_SESSION=['uid'=>$id,'version'=>$version,'started'=>time(),'last_seen'=>time(),'csrf'=>bin2hex(random_bytes(32))];
+}
 function currentUser(): ?array {
     if (!isset($_SESSION['uid'])) return null;
-    return query('SELECT id, name, email, role, active, invite_tip_dismissed FROM fil_v2.users WHERE id = ? AND active = true', [$_SESSION['uid']])->fetch() ?: null;
+    $now=time();
+    $user=null;
+    if ($now-($_SESSION['last_seen'] ?? 0)<1800 && $now-($_SESSION['started'] ?? 0)<43200) {
+        $user=query('SELECT id,name,email,role,active,invite_tip_dismissed FROM fil_v2.users WHERE id=? AND active AND session_version=?',[$_SESSION['uid'],$_SESSION['version'] ?? 0])->fetch();
+    }
+    if (!$user) {
+        $_SESSION=['csrf'=>bin2hex(random_bytes(32))];
+        return null;
+    }
+    $_SESSION['last_seen']=$now;
+    return $user;
 }
 function requireUser(): array { $u = currentUser(); if (!$u) fail('Accedi per continuare.', 401); return $u; }
 function requireAdmin(): array { $u = requireUser(); if ($u['role'] !== 'admin') fail('Area riservata all’amministratore.',403); return $u; }

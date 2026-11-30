@@ -32,7 +32,7 @@ try {
         $u = query('SELECT * FROM fil_v2.users WHERE email=? AND active=true',[$email])->fetch();
         $hash = $u['password_hash'] ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
         if (!password_verify($password,$hash) || !$u) fail('Email o password non corrette.',401);
-        session_regenerate_id(true); $_SESSION['uid']=$u['id']; $_SESSION['csrf']=bin2hex(random_bytes(32));
+        bindAccountSession((int)$u['id'],(int)$u['session_version']);
         respond(['user'=>currentUser(),'csrf'=>$_SESSION['csrf']]);
     }
     if ($action === 'logout') { $_SESSION=[]; session_regenerate_id(true); $_SESSION['csrf']=bin2hex(random_bytes(32)); respond(['csrf'=>$_SESSION['csrf']]); }
@@ -45,6 +45,7 @@ try {
     if ($action === 'register') {
         rateLimit('register',15);
         $name=inputText($data,'name',80); $password=inputText($data,'password',200);
+        if (strlen($password)>72) fail('Usa al massimo 72 byte per la password.');
         if (strlen($password)<12) fail('Scegli una password di almeno 12 caratteri.');
         $token=inputText($data,'token',100);
         db()->beginTransaction();
@@ -54,7 +55,7 @@ try {
         if (query('SELECT id FROM fil_v2.users WHERE email=?',[$email])->fetch()) { db()->rollBack(); fail('Account già presente: accedi con la tua password.'); }
         $id=query('INSERT INTO fil_v2.users(email,name,password_hash,role) VALUES (?,?,?,?) RETURNING id',[$email,$name,password_hash($password,PASSWORD_DEFAULT),$i['role']])->fetchColumn();
         query('UPDATE fil_v2.invitations SET accepted_at=now(),email=? WHERE id=?',[$email,$i['id']]); audit((int)$id,'Account attivato su invito'); db()->commit();
-        session_regenerate_id(true); $_SESSION['uid']=$id; $_SESSION['csrf']=bin2hex(random_bytes(32)); respond(['user'=>currentUser(),'csrf'=>$_SESSION['csrf']]);
+        bindAccountSession((int)$id,1); respond(['user'=>currentUser(),'csrf'=>$_SESSION['csrf']]);
     }
     $u=requireUser(); $uid=(int)$u['id'];
     if ($action === 'dismiss-invite-tip') {
@@ -191,10 +192,14 @@ try {
     }
     if ($action === 'password') {
         rateLimit('password',10); $old=inputText($data,'old_password',200); $new=inputText($data,'password',200);
+        if (strlen($new)>72) fail('Usa al massimo 72 byte per la password.');
         if (strlen($new)<12) fail('La nuova password deve avere almeno 12 caratteri.');
         $hash=query('SELECT password_hash FROM fil_v2.users WHERE id=?',[$uid])->fetchColumn();
         if (!password_verify($old,$hash)) fail('La password attuale non è corretta.');
-        query('UPDATE fil_v2.users SET password_hash=? WHERE id=?',[password_hash($new,PASSWORD_DEFAULT),$uid]); session_regenerate_id(true); respond(['ok'=>true]);
+        $version=query('UPDATE fil_v2.users SET password_hash=?, session_version=session_version+1 WHERE id=? AND active AND session_version=? RETURNING session_version',[password_hash($new,PASSWORD_DEFAULT),$uid,$_SESSION['version']])->fetchColumn();
+        if (!$version) fail('Accedi di nuovo.',401);
+        bindAccountSession($uid,(int)$version);
+        respond(['ok'=>true,'csrf'=>$_SESSION['csrf']]);
     }
     if ($action === 'admin') {
         requireAdmin(); respond(['users'=>query('SELECT id,name,email,role,active,created_at FROM fil_v2.users ORDER BY created_at DESC')->fetchAll(),'invitations'=>query('SELECT id,email,created_at,expires_at,accepted_at,revoked_at FROM fil_v2.invitations ORDER BY created_at DESC LIMIT 100')->fetchAll(),'logs'=>query('SELECT a.event,a.created_at,u.name FROM fil_v2.audit_log a LEFT JOIN fil_v2.users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 30')->fetchAll()]);
@@ -202,7 +207,7 @@ try {
     if ($action === 'admin-user') {
         requireAdmin(); $id=(int)($data['id'] ?? 0);
         if ($id===$uid) fail('Non puoi sospendere il tuo account.');
-        query("UPDATE fil_v2.users SET active=? WHERE id=? AND role<>'admin'",[!empty($data['active']) ? 'true':'false',$id]); audit($uid,'Stato membro aggiornato'); respond(['ok'=>true]);
+        query("UPDATE fil_v2.users SET session_version=session_version+1,active=? WHERE id=? AND role<>'admin'",[!empty($data['active']) ? 'true':'false',$id]); audit($uid,'Stato membro aggiornato'); respond(['ok'=>true]);
     }
     if ($action === 'admin-revoke') { requireAdmin(); query('UPDATE fil_v2.invitations SET revoked_at=now() WHERE id=? AND accepted_at IS NULL',[(int)($data['id'] ?? 0)]); audit($uid,'Invito revocato'); respond(['ok'=>true]); }
     fail('Operazione non disponibile.',404);
