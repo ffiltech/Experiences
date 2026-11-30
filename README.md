@@ -11,7 +11,7 @@ Dalla radice del repository avvia `php -S localhost:8000 -t public` e apri [la d
 1. Prepara PHP 8.4 con PDO PostgreSQL, mbstring, OpenSSL e cURL. Il database deve supportare PostgreSQL e una connessione TLS con channel binding. Il ruolo usato dal setup deve poter creare lo schema `fil_v2` e le sue tabelle.
 2. Crea la cartella `.private` nella radice e copia `config.example.php` in `.private/config.php`. Imposta `database_url` con la stringa di connessione fornita dal tuo database, oppure esporta `DATABASE_URL`. Inserisci la tua email in `admin_email` e l’indirizzo base dell’app in `app_url`.
 3. Esegui `php scripts/setup.php` da terminale. Su una nuova installazione genera un invito amministratore in `.private/admin-activation.txt`. Aprilo per scegliere nome e password. Eseguire di nuovo il setup prima di attivare l’account sostituisce l’invito precedente.
-4. Avvia il server locale come sopra. Dall’area Inviti puoi creare un link monouso. Per inviarlo automaticamente quando specifichi un indirizzo email, configura anche SMTP.
+4. Avvia il server locale come sopra. Dall’area Inviti puoi creare un link monouso. Configura SMTP per spedire gli inviti e per completare registrazioni con un invito senza destinatario. In questo caso il visitatore riceve un codice di sei cifre, valido dieci minuti nella stessa sessione.
 
 ## Integrazioni facoltative
 

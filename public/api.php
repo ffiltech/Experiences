@@ -42,6 +42,26 @@ try {
         if (!$i) fail('Questo invito è scaduto o non è più disponibile.',404);
         respond($i);
     }
+    if ($action === 'verification-code') {
+        rateLimit('verification-ip',10);
+        $email=emailValue($data);
+        $tokenHash=hash('sha256',inputText($data,'token',100));
+        $invite=query("SELECT id FROM fil_v2.invitations WHERE token_hash=? AND coalesce(email,'')='' AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() AND EXISTS (SELECT 1 FROM fil_v2.users sender WHERE sender.id=invited_by AND sender.active)",[$tokenHash])->fetchColumn();
+        if (!$invite) fail('Invito non disponibile.',404);
+        if (time()-($_SESSION['verification']['sent'] ?? 0)<60) fail('Attendi un minuto prima di richiedere un altro codice.',429);
+        rateLimit('verification-invite',5,(string)$invite);
+        rateLimit('verification-email',5,$email);
+        $code=str_pad((string)random_int(0,999999),6,'0',STR_PAD_LEFT);
+        try {
+            $mail=invitationMailer($config);
+            $mail->addAddress($email);
+            $mail->Subject='Verifica il tuo indirizzo email';
+            $mail->Body="Il codice per completare la registrazione è $code. Scade tra 10 minuti. Se non hai richiesto la registrazione, ignora questa email.";
+            if (!$mail->send()) throw new RuntimeException();
+        } catch (Throwable $e) { fail('Invio non riuscito. Riprova più tardi.',503); }
+        $_SESSION['verification']=['invite'=>$tokenHash,'email'=>$email,'digest'=>hash('sha256',$code),'sent'=>time(),'tries'=>0];
+        respond(['ok'=>true]);
+    }
     if ($action === 'register') {
         rateLimit('register',15);
         $name=inputText($data,'name',80); $password=inputText($data,'password',200);
@@ -52,6 +72,15 @@ try {
         $i=query('SELECT * FROM fil_v2.invitations WHERE token_hash=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() AND (invited_by IS NULL OR EXISTS (SELECT 1 FROM fil_v2.users sender WHERE sender.id=invited_by AND sender.active)) FOR UPDATE',[hash('sha256',$token)])->fetch();
         if (!$i) { db()->rollBack(); fail('Invito scaduto o già utilizzato.'); }
         $email=$i['email']?:emailValue($data);
+        if (!$i['email']) {
+            $challenge=$_SESSION['verification'] ?? [];
+            if (!verificationIsCurrent($challenge,$token,$email,time())) {
+                fail('Richiedi un nuovo codice per questa email.');
+            }
+            $_SESSION['verification']['tries']++;
+            $code=inputText($data,'code',6);
+            if (!preg_match('/^[0-9]{6}$/D',$code) || !hash_equals($challenge['digest'],hash('sha256',$code))) fail('Codice di verifica non corretto.');
+        }
         if (query('SELECT id FROM fil_v2.users WHERE email=?',[$email])->fetch()) { db()->rollBack(); fail('Account già presente: accedi con la tua password.'); }
         $id=query('INSERT INTO fil_v2.users(email,name,password_hash,role) VALUES (?,?,?,?) RETURNING id',[$email,$name,password_hash($password,PASSWORD_DEFAULT),$i['role']])->fetchColumn();
         query('UPDATE fil_v2.invitations SET accepted_at=now(),email=? WHERE id=?',[$email,$i['id']]); audit((int)$id,'Account attivato su invito'); db()->commit();

@@ -69,12 +69,19 @@ function tripAccess(int $id, int $uid, bool $owner = false): array {
     return $t;
 }
 function audit(int $uid, string $event): void { query('INSERT INTO fil_v2.audit_log (user_id, event) VALUES (?,?)',[$uid,$event]); }
-function rateLimit(string $scope, int $limit): void {
-    $key = hash('sha256', $scope . '|' . ($_SERVER['REMOTE_ADDR'] ?? 'cli'));
+function rateLimit(string $scope, int $limit, ?string $bucket=null): void {
+    $key = hash('sha256', $scope . '|' . ($bucket ?? $_SERVER['REMOTE_ADDR'] ?? 'cli'));
     $r = query("INSERT INTO fil_v2.rate_limits (key, hits, expires_at) VALUES (?, 1, now()+interval '30 minutes') ON CONFLICT (key) DO UPDATE SET hits=CASE WHEN fil_v2.rate_limits.expires_at < now() THEN 1 ELSE fil_v2.rate_limits.hits+1 END, expires_at=CASE WHEN fil_v2.rate_limits.expires_at < now() THEN now()+interval '30 minutes' ELSE fil_v2.rate_limits.expires_at END RETURNING hits",[$key])->fetch();
     if ((int)$r['hits'] > $limit) fail('Troppi tentativi. Riprova tra 30 minuti.',429);
 }
 
 function appName(array $config): string {
     return trim(trim($config['nickname'] ?? '').' Experiences');
+}
+
+function verificationIsCurrent(array $challenge,string $token,string $email,int $now): bool {
+    return ($challenge['invite'] ?? '')===hash('sha256',$token)
+        && ($challenge['email'] ?? '')===$email
+        && $now-($challenge['sent'] ?? 0)<600
+        && ($challenge['tries'] ?? 5)<5;
 }
