@@ -1,0 +1,12 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');const s=fs.readFileSync('public/assets/app.js','utf8');const code=s.slice(s.indexOf('const fmt='),s.indexOf('const href='));const c=vm.createContext({Intl,Date});vm.runInContext(code,c);const run=x=>vm.runInContext(x,c);
+assert.equal(run("tripDays({start_date:'2026-09-04',end_date:'2026-09-12'})"),9);
+assert.equal(run("tripDays({start_date:'2026-03-28',end_date:'2026-03-30'})"),3);
+assert.equal(run("tripDays({start_date:'2028-02-28',end_date:'2028-03-01'})"),3);
+assert.equal(run("tripDays({start_date:'2026-09-04',end_date:'2026-09-04'})"),1);
+assert.equal(run("phaseName({start_date:'2020-01-01',end_date:'2020-01-02'})"),'Completato');
+assert.equal(run("phaseName({start_date:'2099-01-01',end_date:'2099-01-02'})"),'In Programma');
+assert.equal(run("phaseName({start_date:'2020-01-01',end_date:''})"),'Da Organizzare');
+assert.equal(run("phaseName({start_date:today(),end_date:today()})"),'In Programma');
+assert.match(run("dateRange({start_date:'2026-09-04',end_date:'2026-09-12'})"),/\(9 giorni\)/);
+assert.match(run("dateRange({start_date:'2026-12-31',end_date:'2027-01-02'})"),/2026.*2027.*3 giorni/);
+console.log('PASS: inclusive days, DST, leap year, single day, cross-year ranges, incomplete/future/current/past states.');

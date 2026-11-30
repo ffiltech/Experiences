@@ -1,0 +1,14 @@
+.private/
+.env
+.env.*
+config.php
+config/
+*.pem
+*.key
+*.zip
+*.dump
+*.log
+release/
+old_travel/
+screenshots/
+.tools/
