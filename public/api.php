@@ -38,7 +38,7 @@ try {
     if ($action === 'logout') { $_SESSION=[]; session_regenerate_id(true); $_SESSION['csrf']=bin2hex(random_bytes(32)); respond(['csrf'=>$_SESSION['csrf']]); }
     if ($action === 'invite-info') {
         rateLimit('invite-info',60);
-        $i=query('SELECT email, expires_at FROM fil_v2.invitations WHERE token_hash=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now()',[hash('sha256',$_GET['token'] ?? '')])->fetch();
+        $i=query('SELECT email, expires_at FROM fil_v2.invitations WHERE token_hash=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() AND (invited_by IS NULL OR EXISTS (SELECT 1 FROM fil_v2.users sender WHERE sender.id=invited_by AND sender.active))',[hash('sha256',$_GET['token'] ?? '')])->fetch();
         if (!$i) fail('Questo invito è scaduto o non è più disponibile.',404);
         respond($i);
     }
@@ -49,7 +49,7 @@ try {
         if (strlen($password)<12) fail('Scegli una password di almeno 12 caratteri.');
         $token=inputText($data,'token',100);
         db()->beginTransaction();
-        $i=query('SELECT * FROM fil_v2.invitations WHERE token_hash=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() FOR UPDATE',[hash('sha256',$token)])->fetch();
+        $i=query('SELECT * FROM fil_v2.invitations WHERE token_hash=? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at>now() AND (invited_by IS NULL OR EXISTS (SELECT 1 FROM fil_v2.users sender WHERE sender.id=invited_by AND sender.active)) FOR UPDATE',[hash('sha256',$token)])->fetch();
         if (!$i) { db()->rollBack(); fail('Invito scaduto o già utilizzato.'); }
         $email=$i['email']?:emailValue($data);
         if (query('SELECT id FROM fil_v2.users WHERE email=?',[$email])->fetch()) { db()->rollBack(); fail('Account già presente: accedi con la tua password.'); }
@@ -176,7 +176,7 @@ try {
         rateLimit('invite',20); $email=trim($data['email']??'')!==''?emailValue($data):'';
         if (query('SELECT id FROM fil_v2.users WHERE email=?',[$email])->fetch()) fail('Questa persona ha già un account.');
         db()->beginTransaction();
-        query('SELECT id FROM fil_v2.users WHERE id=? FOR UPDATE',[$uid]);
+        if (!query('SELECT id FROM fil_v2.users WHERE id=? AND active AND session_version=? FOR UPDATE',[$uid,$_SESSION['version']])->fetchColumn()) fail('Accedi di nuovo.',401);
         $count=(int)query("SELECT count(*) FROM fil_v2.invitations WHERE invited_by=? AND created_at>now()-interval '30 days'",[$uid])->fetchColumn();
         if ($u['role']!=='admin' && $count>=5) { db()->rollBack(); fail('Hai utilizzato i tuoi 5 inviti degli ultimi 30 giorni.'); }
         $token=bin2hex(random_bytes(32));
@@ -207,7 +207,14 @@ try {
     if ($action === 'admin-user') {
         requireAdmin(); $id=(int)($data['id'] ?? 0);
         if ($id===$uid) fail('Non puoi sospendere il tuo account.');
-        query("UPDATE fil_v2.users SET session_version=session_version+1,active=? WHERE id=? AND role<>'admin'",[!empty($data['active']) ? 'true':'false',$id]); audit($uid,'Stato membro aggiornato'); respond(['ok'=>true]);
+        if (!is_bool($data['active'] ?? null)) fail('Stato account non valido.');
+        db()->beginTransaction();
+        $changed=query("UPDATE fil_v2.users SET session_version=session_version+1,active=? WHERE id=? AND role<>'admin' RETURNING id",[$data['active']?'true':'false',$id])->fetchColumn();
+        if (!$changed) fail('Membro non disponibile.',404);
+        if (!$data['active']) query('UPDATE fil_v2.invitations SET revoked_at=now() WHERE invited_by=? AND accepted_at IS NULL AND revoked_at IS NULL',[$id]);
+        audit($uid,'Stato membro aggiornato');
+        db()->commit();
+        respond(['ok'=>true]);
     }
     if ($action === 'admin-revoke') { requireAdmin(); query('UPDATE fil_v2.invitations SET revoked_at=now() WHERE id=? AND accepted_at IS NULL',[(int)($data['id'] ?? 0)]); audit($uid,'Invito revocato'); respond(['ok'=>true]); }
     fail('Operazione non disponibile.',404);
