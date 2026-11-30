@@ -32,3 +32,29 @@ function sendInvitationMail(array $config,string $email,string $inviter,string $
     try{$mail=prepareInvitationMail($config,$email,$inviter,$url);return $mail->send()?'sent':'failed';}
     catch(Throwable $e){error_log('Experiences: invitation SMTP delivery failed ('.get_class($e).').');return 'failed';}
 }
+
+function verificationMailer(array $config, string $email, string $code, bool $preview=false): \PHPMailer\PHPMailer\PHPMailer {
+    if (!preg_match('/^[0-9]{6}$/D',$code)) throw new InvalidArgumentException('Invalid verification code');
+    $mail=invitationMailer($config);
+    $mail->addAddress($email);
+    $brand=htmlspecialchars(appName($config),ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
+    $mail->Subject=($preview?'[Anteprima] ':'').'Verifica il tuo indirizzo email';
+    $mail->isHTML(true);
+    $validity=$preview?'Anteprima grafica. Questo codice è dimostrativo.':'Il codice scade tra 10 minuti.';
+    $mail->Body=<<<HTML
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="margin:0;background:#f1f4f8;color:#182a44;font-family:Arial,sans-serif">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:500px;background:#ffffff;border:1px solid #d6deea;border-radius:20px;overflow:hidden">
+<tr><td style="padding:20px 26px;background:#192b47;color:#e3fa98;font-size:21px;font-weight:bold">$brand</td></tr>
+<tr><td style="padding:24px 26px"><h1 style="margin:0 0 12px;font-size:26px;line-height:1.2">Conferma la tua email</h1>
+<p style="margin:0 0 20px;font-size:16px;line-height:1.55">Copia il codice e inseriscilo nella pagina di registrazione.</p>
+<div style="padding:18px 6px;text-align:center;background:#f2effa;border:1px solid #d9d1ef;border-radius:12px">
+<span dir="ltr" style="display:inline-block;font: bold 34px/1.3 Consolas,monospace;letter-spacing:3px;color:#422c72;user-select:all;-webkit-user-select:all">$code</span></div>
+<p style="margin:14px 0 0;font-size:14px;color:#535d72">$validity</p></td></tr>
+<tr><td style="padding:16px 26px;border-top:1px solid #dce2eb;color:#535d72;font-size:13px;line-height:1.5">Se non hai richiesto la registrazione, puoi ignorare questa email.</td></tr>
+</table></td></tr></table></body></html>
+HTML;
+    $mail->AltBody="Conferma la tua email. Inserisci questo codice nella pagina di registrazione:\n\n$code\n\n$validity\nSe non hai richiesto la registrazione, puoi ignorare questa email.";
+    return $mail;
+}

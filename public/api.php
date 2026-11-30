@@ -53,10 +53,7 @@ try {
         rateLimit('verification-email',5,$email);
         $code=str_pad((string)random_int(0,999999),6,'0',STR_PAD_LEFT);
         try {
-            $mail=invitationMailer($config);
-            $mail->addAddress($email);
-            $mail->Subject='Verifica il tuo indirizzo email';
-            $mail->Body="Il codice per completare la registrazione è $code. Scade tra 10 minuti. Se non hai richiesto la registrazione, ignora questa email.";
+            $mail=verificationMailer($config,$email,$code);
             if (!$mail->send()) throw new RuntimeException();
         } catch (Throwable $e) { fail('Invio non riuscito. Riprova più tardi.',503); }
         $_SESSION['verification']=['invite'=>$tokenHash,'email'=>$email,'digest'=>hash('sha256',$code),'sent'=>time(),'tries'=>0];
