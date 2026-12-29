@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+const stories=[
+ ['monopoli','Itinerario','Ogni tappa al suo posto','Orari, prenotazioni e appunti in ordine di partenza.','1516483638261-f4dbaf036963'],
+ ['barcelona','Mappa','Segui il percorso','Passa dalla mappa di una città ai dettagli di ogni spostamento.','1583422409516-2895a77efded'],
+ ['rome','Compagni','Un diario da condividere','Decidi chi può leggere il viaggio o salva una copia in PDF.','1552832230-c0197dd311b5']
+];
+---
+<section class="container section" id="discover">
+ <div class="eyebrow">Come funziona</div><h2>Un viaggio, <em>tre prospettive.</em></h2>
+ <div class="stories">{stories.map(([id,kicker,title,desc,photo])=>
+ <article><a href={'#demo/trip/'+id}><div class="story-shot"><img loading="lazy" width="640" height="480" alt="" src={'https://images.unsplash.com/photo-'+photo+'?auto=format&fit=crop&w=640&q=80'}/><span>{kicker}</span><Icon name="diagonal"/></div><h3>{title}</h3></a><p>{desc}</p></article>)}</div>
+</section>
+<section class="container section faq" id="club">
+ <div><div class="eyebrow">Accesso e privacy</div><h2>Domande <em>frequenti.</em></h2><a class="btn" href="#access">Apri un invito <Icon name="arrow"/></a></div>
+ <div>{[
+  ['Come posso entrare?','Chiedi un invito a un membro e apri il link ricevuto entro sette giorni. Se hai già un account, accedi con la tua email e la password.'],
+  ['Chi vede i miei viaggi?','Solo tu e le persone con cui condividi il singolo viaggio. Solo il proprietario può modificarlo.'],
+  ['Posso provare senza registrarmi?','Sì, puoi esplorare gli itinerari della demo senza creare un account. I diari privati restano separati.']
+ ].map(([q,a])=><details><summary>{q}</summary><p>{a}</p></details>)}</div>
+</section>

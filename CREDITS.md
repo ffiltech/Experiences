@@ -1,15 +1,16 @@
-# Risorse visive
+# Credits / Riconoscimenti
 
-Fotografie scaricate da Unsplash e incluse localmente per evitare richieste esterne durante la navigazione:
+New Experiences builds on Experiences. The MIT notice is included in LICENSE.
+New Experiences deriva da Experiences. Il testo della licenza MIT si trova in LICENSE.
 
-- Mediterraneo, immagine introduttiva: https://images.unsplash.com/photo-1533105079780-92b9be482077
-- Monopoli, Luca Dimola: https://unsplash.com/photos/an-aerial-view-of-a-city-and-a-body-of-water-a9NLLsCAknM
-- Roma: https://images.unsplash.com/photo-1552832230-c0197dd311b5
-- Barcellona: https://images.unsplash.com/photo-1583422409516-2895a77efded
-- Montagna: https://images.unsplash.com/photo-1464822759023-fed622ff2c3b
+| Component | License |
+| --- | --- |
+| [Leaflet](https://leafletjs.com/) | [BSD 2-Clause](licenses/leaflet-license.txt) |
+| [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) | [MIT](licenses/cluster-license.txt) |
+| [PHPMailer](https://github.com/PHPMailer/PHPMailer) | [LGPL](licenses/PHPMailer-LICENSE.txt) |
+| DM Sans | [SIL OFL](licenses/dmsans-license.txt) |
+| Cormorant Garamond | [SIL OFL](licenses/cormorant-garamond.txt) |
 
-Le fotografie sono copertine illustrative. La scelta di una copertina per un viaggio non ne certifica la destinazione.
+The interface uses remote Unsplash photos, map tiles and the standard Leaflet layer icon. Photos and tiles are not bundled. Check each provider’s terms, attribution and traffic limits before enabling a public deployment. The map code includes Google, Esri, CARTO and OpenStreetMap layers. Build tools are listed in package.json.
 
-Font: DM Sans e Cormorant Garamond, distribuiti tramite Google Fonts con licenza SIL Open Font License. File ospitati localmente. Icone SVG e marchio realizzati nel progetto.
-
-PHPMailer 7.2.0 — https://github.com/PHPMailer/PHPMailer — LGPL 2.1; license in server/PHPMailer-LICENSE.txt.
+Le fotografie di Unsplash, i tasselli delle mappe e l’icona standard dei livelli Leaflet sono risorse esterne. Verifica condizioni d’uso, attribuzioni e limiti di traffico di ciascun fornitore prima di pubblicare. Le mappe includono livelli Google, Esri, CARTO e OpenStreetMap. Gli strumenti di compilazione sono elencati in package.json.

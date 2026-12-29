@@ -1,0 +1,34 @@
+---
+import Brand from '../ui/Brand.astro';
+import Icon from '../ui/Icon.astro';
+import Panorama from '../ui/Panorama.astro';
+import Stories from '../ui/Stories.astro';
+---
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="robots" content="noindex, nofollow, noarchive"/><meta name="referrer" content="no-referrer"/>
+<script is:inline src="assets/language.js?v=34" data-cfasync="false"></script>
+<meta name="theme-color" content="#f8f7f2"/>
+<title>New Experiences · Diario di viaggio</title>
+<link rel="preload" href="assets/sans-3.woff2" as="font" type="font/woff2" crossorigin/>
+<link rel="preload" href="assets/serif-1.woff2?v=34" as="font" type="font/woff2" crossorigin/>
+<link rel="stylesheet" href="assets/site.css?v=341" is:inline/>
+<script is:inline defer data-cfasync="false" src="assets/site.js?v=341"></script>
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+<div id="app"><main id="main" class="landing">
+<header class="mast"><Brand/>
+<nav id="links" aria-label="Navigazione principale"><a href="#discover">Come funziona</a><a href="#demo/trips">Viaggi demo</a><a href="#club">Domande frequenti</a></nav>
+<div class="session-links"><button class="locale" data-language aria-label="EN · English" lang="en">EN</button><a class="login" href="#login">Accedi <Icon name="diagonal"/></a></div>
+<button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="links"><Icon name="menu"/></button>
+</header>
+<Panorama/><Stories/>
+<footer class="container"><Brand/><button data-action="privacy">Privacy</button></footer>
+</main></div>
+<dialog aria-labelledby="modal-title" id="modal"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Attiva JavaScript per accedere ai viaggi.</noscript>
+</body></html>

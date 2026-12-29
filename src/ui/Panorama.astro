@@ -1,0 +1,27 @@
+---
+import Icon from './Icon.astro';
+const scenes=[
+ ['1476514525535-07fb3b4ae5f1','Lago di Braies','Dolomiti, Italia','46°41′ N · 12°05′ E'],
+ ['1516483638261-f4dbaf036963','Manarola','Cinque Terre, Italia','44°06′ N · 9°44′ E'],
+ ['1533105079780-92b9be482077','Santorini','Cicladi, Grecia','36°24′ N · 25°26′ E'],
+ ['1552832230-c0197dd311b5','Colosseo','Roma, Italia','41°53′ N · 12°29′ E'],
+];
+const photo=(id,w)=>'https://images.unsplash.com/photo-'+id+'?auto=format&fit=crop&w='+w+'&q=80';
+---
+<section class="vista" aria-label="Paesaggi di viaggio" aria-roledescription="carosello">
+  <div class="scene"><img width="1920" height="1280" alt="" fetchpriority="high" src={photo(scenes[0][0],1440)} srcset={[800,1440,1920].map(w=>photo(scenes[0][0],w)+' '+w+'w').join(', ')} sizes="100vw"/></div>
+  <div class="intro">
+    <div class="eyebrow"><span></span> Il tuo diario di viaggio</div>
+    <h1>Il mondo,<br/><em>a modo tuo.</em></h1>
+    <p>Dai primi appunti ai ricordi più belli. Tappe, mappe e compagni di viaggio in un unico spazio privato.</p>
+    <div class="actions"><a class="btn citrus" href="#demo">Esplora la demo <Icon name="arrow"/></a><a class="token" href="#access"><Icon name="mail"/> Ho un invito</a></div>
+  </div>
+  <div class="folio">
+    <div class="spot" aria-live="polite" aria-atomic="true"><Icon name="pin"/><strong>{scenes[0][1]}</strong><span>{scenes[0][2]}</span><small>{scenes[0][3]}</small></div>
+    <div class="reel">
+      <button type="button" aria-label="Paesaggio precedente" data-scene="-1"><Icon name="arrow"/></button>
+      {scenes.map(([id,place,area,coords],i)=><button type="button" class="frame" data-index={i} data-place={place} data-area={area} data-coords={coords} data-url={photo(id,1440)} aria-pressed={i===0?'true':'false'} aria-label={'Mostra '+place}><img width="90" height="62" loading="lazy" src={photo(id,180)} alt=""/></button>)}
+      <button type="button" aria-label="Paesaggio successivo" data-scene="1"><Icon name="arrow"/></button>
+    </div>
+  </div>
+</section>
